@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Locked</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#ff4a2e;color:#160a14;font:600 17px/1.4 system-ui,sans-serif;display:grid;place-items:center;padding:20px}
+form{width:100%;max-width:380px;display:grid;gap:14px}
+h1{font-size:clamp(34px,10vw,52px);line-height:1;font-weight:900}
+input,button{font:inherit;font-size:18px;min-height:56px;border:0;border-radius:0;padding:0 16px;width:100%}
+input{background:#fff6e6;color:#160a14}
+button{background:#160a14;color:#fff6e6;font-weight:800;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:4px solid #160a14;outline-offset:3px}
+p{min-height:1.4em}
+</style>
+</head>
+<body>
+<form id="f"><h1><label for="p">What’s the password?</label></h1><input id="p" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button>Open</button><p id="m" role="status"></p></form>
+<script>
+{
+const salt=Uint8Array.from(atob('RXJ34CPNe+nXV+EbUOcLlQ=='),c=>c.charCodeAt()),rounds=1000000;
+const f=document.getElementById('f'),p=document.getElementById('p'),m=document.getElementById('m'),b=f.querySelector('button');
+const load=async n=>{const r=await fetch(n);if(!r.ok)throw Error('load');return new Uint8Array(await r.arrayBuffer())};
+const open=(key,d)=>crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(0,12)},key,d.subarray(12));
+f.onsubmit=async e=>{
+  e.preventDefault();b.disabled=true;m.textContent='Opening…';
+  let data;
+  try{data=await load('page.bin')}catch{m.textContent='Couldn’t load the page. Check your connection and try again.';b.disabled=false;return}
+  let key,got;
+  try{
+    const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(p.value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')),'PBKDF2',false,['deriveKey']);
+    key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:rounds},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+    got=JSON.parse(new TextDecoder().decode(await open(key,data)));
+  }catch{m.textContent='That’s not it. Try again.';b.disabled=false;p.select();return}
+  try{
+    let page=got.page;
+    for(const [i,x] of got.media.entries()){
+      m.textContent=`Loading ${i+1} of ${got.media.length}…`;
+      const url=URL.createObjectURL(new Blob([await open(key,await load(x.file))],{type:x.type}));
+      page=page.replaceAll(`'${x.name}'`,()=>`'${url}#.${x.type.startsWith('video')?'mp4':'img'}'`);
+    }
+    document.open();document.write(page);document.close();
+  }catch{m.textContent='Couldn’t load the page. Check your connection and try again.';b.disabled=false}
+};
+}
+</script>
+</body>
+</html>
