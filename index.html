@@ -24,7 +24,7 @@ p{min-height:1.4em}
 <form id="f"><h1><label for="p">What’s the password?</label></h1><input id="p" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button>Open</button><p id="m" role="status"></p></form>
 <script>
 {
-const salt=Uint8Array.from(atob('+/6CFxmtKLFZO8lfU1V1YA=='),c=>c.charCodeAt()),rounds=1000000;
+const salt=Uint8Array.from(atob('FJr+NcozpvmcZeSy0iGOcA=='),c=>c.charCodeAt()),rounds=1000000;
 const f=document.getElementById('f'),p=document.getElementById('p'),m=document.getElementById('m'),b=f.querySelector('button');
 const load=async n=>{const r=await fetch(n);if(!r.ok)throw Error('load');return new Uint8Array(await r.arrayBuffer())};
 const open=(key,d)=>crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(0,12)},key,d.subarray(12));
