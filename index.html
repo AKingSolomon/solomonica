@@ -24,19 +24,19 @@ p{min-height:1.4em}
 <form id="f"><h1><label for="p">What’s the password?</label></h1><input id="p" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button>Open</button><p id="m" role="status"></p></form>
 <script>
 {
-const salt=Uint8Array.from(atob('rKtG1GmloRJMZtQHo7O5rw=='),c=>c.charCodeAt()),rounds=1000000;
+const rounds=1000000;
 const f=document.getElementById('f'),p=document.getElementById('p'),m=document.getElementById('m'),b=f.querySelector('button');
-const load=async n=>{const r=await fetch(n);if(!r.ok)throw Error('load');return new Uint8Array(await r.arrayBuffer())};
+const load=async n=>{const r=await fetch(n,{cache:'no-cache'});if(!r.ok)throw Error('load');return new Uint8Array(await r.arrayBuffer())};
 const open=(key,d)=>crypto.subtle.decrypt({name:'AES-GCM',iv:d.subarray(0,12)},key,d.subarray(12));
 f.onsubmit=async e=>{
   e.preventDefault();b.disabled=true;m.textContent='Opening…';
   let data;
-  try{data=await load('page.bin')}catch{m.textContent='Couldn’t load the page. Check your connection and try again.';b.disabled=false;return}
+  try{data=await load('data.bin')}catch{m.textContent='Couldn’t load the page. Check your connection and try again.';b.disabled=false;return}
   let key,got;
   try{
     const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(p.value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')),'PBKDF2',false,['deriveKey']);
-    key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:rounds},raw,{name:'AES-GCM',length:256},false,['decrypt']);
-    got=JSON.parse(new TextDecoder().decode(await open(key,data)));
+    key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:data.subarray(0,16),iterations:rounds},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+    got=JSON.parse(new TextDecoder().decode(await open(key,data.subarray(16))));
   }catch{m.textContent='That’s not it. Try again.';b.disabled=false;p.select();return}
   try{
     let page=got.page;
